@@ -1,65 +1,65 @@
-# Faculty Catalog and GAK Access Design
+# Каталоги факультетов и доступ к ГАК
 
-## Goal
+## Цель
 
-Add the faculty/course structure shown in the provided exam-overlap PDF while allowing each faculty's copy of a repeated subject to grow independently. Introduce one 500 KGS access product for the entire GAK group.
+Добавить структуру факультетов и курсов из PDF с совпадениями экзаменов лечебного дела так, чтобы у каждого факультета была собственная версия повторяющегося предмета, которую можно независимо дополнять. Добавить единый платный доступ ко всей группе ГАК за 500 сом.
 
-## Confirmed Requirements
+## Согласованные требования
 
-- Keep the existing Lech (Лечебное дело) catalog and its subject keys stable wherever possible.
-- Add faculty catalog entries for Pediatrics (Педиатрия), Dentistry (Стоматология), Medical-Preventive Care (МПД), and Pharmacy (Фармация). Extend, rather than replace, the existing Pediatrics catalog.
-- Add repeated subjects at the faculty/course placements listed in `Экзамены_совпадения_лечебное_дело.pdf`. Omit rows marked `нет` and rows explicitly excluded by the PDF.
-- Repeated subjects must have faculty-specific identity, question history, access, and future question additions. Existing questions seed the new faculty-specific bank; future faculty-specific questions are added only to that bank.
-- Current purchases do not record faculty. Existing access must not be lost when a currently shared subject is split. Preserve each legacy entitlement on both resulting faculty versions where its original faculty cannot be determined.
-- Choosing the GAK product and paying 500 KGS grants access to every subject/section inside the GAK group in its catalog context, not a separate 500 KGS charge per subsection.
-- Bot and web application must show the same catalog, price, and access decisions because they share the production database and question model.
+- Сохранить существующий каталог лечебного дела и его ключи предметов, где это возможно.
+- Добавить факультеты «Стоматология», «МПД» и «Фармация», а существующий факультет «Педиатрия» дополнить, а не заменять.
+- Добавить совпадающие предметы на курсы, указанные в PDF «Экзамены_совпадения_лечебное_дело.pdf». Не добавлять предметы, отмеченные «нет», и строки, явно исключённые из таблицы.
+- Повторяющиеся предметы должны иметь отдельную идентичность, историю ответов, доступ и будущие вопросы для каждого факультета. Вопросы из исходного предмета используются как начальная база; далее профильные вопросы добавляются только в банк нужного факультета.
+- Текущие покупки не содержат информации о факультете. При разделении предметов никто не должен потерять ранее выданный доступ. Если невозможно определить, для какого факультета была покупка, старый доступ сохраняется на обеих версиях предмета.
+- Выбор ГАК и оплата 500 сом открывает все предметы и разделы внутри выбранной группы ГАК; не нужно платить отдельно за каждый подраздел.
+- Бот и веб-приложение должны показывать одинаковые каталоги, цены и права доступа, поскольку используют общую базу вопросов и аккаунтов.
 
-## PDF Placements
+## Размещение предметов по PDF
 
-The source faculty is Lech. The other faculty placements to add are:
+Исходный факультет — «Лечебное дело». В остальные факультеты добавить следующие совпадающие предметы:
 
-- Pediatrics: Normal Anatomy (1), Normal Physiology (2), Histology (2), Biochemistry (2), Microbiology/Virology/Immunology (2), Basic Pharmacology (3), Propaedeutics of Internal Medicine (3), Propaedeutics of Childhood Diseases (3), Pathological Physiology (3), ENT (4), Ophthalmology (4), Dermatovenereology (4), Obstetrics and Gynecology (5), VMP-EM (4), Infectious Diseases (5).
-- Dentistry: Normal Anatomy (1), Normal Physiology (1), Histology (2), Microbiology/Virology/Immunology (2), VMP-EM (4).
-- Medical-Preventive Care (МПД): Normal Anatomy (1), Normal Physiology (2), Histology (2), Propaedeutics of Internal Medicine (3), Pathological Physiology (3), General Hygiene (3), Dermatovenereology (4), Obstetrics and Gynecology (4), VMP-EM (4), Infectious Diseases (5).
-- Pharmacy: Normal Anatomy (1), Normal Physiology (1), Biochemistry (3), VMP-EM (4).
+- **Педиатрия:** нормальная анатомия (1 курс), нормальная физиология (2), гистология (2), биохимия (2), микробиология, вирусология и иммунология (2), базисная фармакология (3), пропедевтика внутренних болезней (3), пропедевтика детских болезней (3), патологическая физиология (3), ЛОР (4), офтальмология (4), дерматовенерология (4), акушерство и гинекология (5), ВМП-ЭМ (4), инфекционные болезни (5).
+- **Стоматология:** нормальная анатомия (1), нормальная физиология (1), гистология (2), микробиология, вирусология и иммунология (2), ВМП-ЭМ (4).
+- **МПД:** нормальная анатомия (1), нормальная физиология (2), гистология (2), пропедевтика внутренних болезней (3), патологическая физиология (3), общая гигиена (3), дерматовенерология (4), акушерство и гинекология (4), ВМП-ЭМ (4), инфекционные болезни (5).
+- **Фармация:** нормальная анатомия (1), нормальная физиология (1), биохимия (3), ВМП-ЭМ (4).
 
-The existing Pediatrics mapping must be reconciled with these placements, including its current shared subject keys. The Lech source placements are the reference banks for these copies. Before importing, verify the Lech Normal Physiology key and bank: the current local faculty map does not list it in course 2, although its questions were previously added. Do not create an empty or duplicate source subject if the production data uses a different key. The PDF has no matching rows for GAK; the GAK group remains a distinct catalog product and is not copied based on this table.
+Существующий каталог педиатрии нужно согласовать с этими размещениями, в том числе заменить общие с лечебным делом ключи на отдельные ключи факультета. Банк лечебного дела остаётся исходным для копирования. Перед импортом проверить ключ и количество вопросов нормальной физиологии лечебного дела: в текущей локальной структуре предмет не указан на 2 курсе, хотя вопросы для него ранее добавлялись. Не создавать пустой или второй исходный предмет, если в production используется другой ключ. PDF не содержит совпадений для ГАК; ГАК остаётся отдельной группой и не копируется по этой таблице.
 
-## Proposed Data and Access Model
+## Модель предметов и доступа
 
-### Faculty-specific subject identity
+### Отдельные предметы для факультетов
 
-Represent each repeated faculty/course subject with a unique subject key, rather than reusing one global key across faculties. Keep current Lech keys unchanged to avoid rewriting the source catalog. Give each other faculty/course placement its own stable key. Seed its questions from the existing source subject bank, deduplicating within the destination key; do not modify the source bank. New imports must target the faculty-specific key explicitly.
+Для повторяющихся предметов создать отдельные стабильные ключи для каждого факультета и курса, не используя один глобальный ключ. Существующие ключи лечебного дела оставить без изменений. В новый банк факультета скопировать вопросы соответствующего исходного предмета с дедупликацией внутри нового ключа; исходный банк не менять. Новые импорты должны указывать факультетский ключ назначения явно.
 
-Because the legacy `purchases`, trials, question history, exam log, and question-cycle records are keyed by subject but not faculty, migrations must be idempotent and must preserve historical rows. For existing purchases attached to a shared legacy key, grant equivalent access to both the Lech and new faculty-specific keys where the old purchase cannot be attributed. Preserve expiration timestamps; do not delete or shorten the original purchase. Copy legacy trial counts and question/exam/cycle history to the new faculty-specific key as well, so a split does not reset usage or make already-seen shared questions appear unseen. Keep original rows for audit/history compatibility.
+Таблицы `purchases`, `trials`, истории вопросов, журнал экзаменов и циклы показа сейчас привязаны к ключу предмета, но не к факультету. Миграция должна быть повторяемой и не удалять старые записи. Для покупок по старому общему ключу создать соответствующий доступ к новой факультетской версии, сохранив срок действия. Исходный доступ оставить нетронутым. Также скопировать к новой версии старые счётчики бесплатных попыток и историю вопросов/экзаменов/циклов показа: разделение не должно сбрасывать попытки или показывать ранее просмотренные общие вопросы как новые. Исходные записи сохранить для совместимости и истории.
 
-### GAK bundle
+### Пакетный доступ к ГАК
 
-Model GAK as a single access entitlement (stable group key) that is checked for every child subject in the GAK group. Keep any existing child-subject entitlements valid. Make the 500 KGS price explicit and consistent across Bot and Web purchase initiation/confirmation. The GAK purchase must grant the bundle key once and make all nested sections available; it must not create multiple separately priced purchases.
+Представить ГАК как единое право доступа с отдельным стабильным ключом и проверять его при открытии любого вложенного предмета. Существующие доступы, выданные непосредственно к подразделам, продолжить учитывать. Явно задать цену 500 сом одинаково для оформления покупки в боте и веб-приложении. После одобрения одной покупки выдать пакетный доступ один раз и открыть все вложенные разделы; не создавать отдельную оплату за каждый подраздел.
 
-### Catalog compatibility
+### Совместимость каталога
 
-Keep existing callback and API behavior for non-GAK subjects. Catalog discovery, tests, progress, statistics, and question selection must use the selected faculty-specific subject key so users see only that faculty's bank and history. Shared account identity across Telegram and Web continues using the same account mapping as today.
+Сохранить текущее поведение callback/API для предметов вне ГАК. Каталог, тесты, прогресс, статистика и выбор вопросов должны использовать ключ выбранного факультетского предмета, чтобы история и вопросы не смешивались между факультетами. Общая идентичность аккаунта между Telegram и веб-приложением остаётся без изменений.
 
-## Migration and Rollout
+## Миграция и запуск
 
-1. Take a Fly volume snapshot and record counts for questions, purchases, trials, histories, and exam logs for all subject keys affected.
-2. Resolve and record the canonical Lech subject key and question count for every source bank, especially Normal Physiology.
-3. Add faculty-specific bank keys and GAK bundle behavior in a backward-compatible migration. Copy questions and preserve entitlements transactionally; make repeat startup/deploy safe.
-4. Verify source bank counts remain unchanged, destination banks have expected counts, and every existing affected purchase still grants its prior access.
-5. Test Bot and Web catalog, question selection, progress/history isolation, free-trial behavior, purchase price display, and GAK bundle access.
-6. Deploy only after tests and a read-only production migration preview pass. Verify Fly health and database counts after deploy.
+1. Создать snapshot Fly volume и записать количества вопросов, покупок, попыток, истории и экзаменов по затрагиваемым ключам.
+2. Определить и зафиксировать канонический ключ и число вопросов исходного предмета лечебного дела для каждого банка, в первую очередь для нормальной физиологии.
+3. Добавить факультетские ключи банков и пакетный доступ ГАК обратно совместимой миграцией. Копировать вопросы и сохранять доступы транзакционно; повторный запуск не должен создавать дубликаты.
+4. Проверить неизменность исходных банков, ожидаемое число вопросов в новых банках и доступ каждого пользователя с существующей покупкой.
+5. Проверить в боте и веб-приложении каталоги, выбор вопросов, разделённую историю/прогресс, бесплатные попытки, цену покупки и открытие всех подразделов ГАК.
+6. Разворачивать только после тестов и предварительной проверки миграции без записи в production. После развёртывания проверить состояние Fly и количество данных в базе.
 
-## Acceptance Criteria
+## Критерии готовности
 
-- Each PDF-listed faculty/course placement appears once in the correct catalog, with omitted placements absent.
-- Repeated subjects use different question/history/access keys across faculties; adding a question to one bank does not surface it in another.
-- Existing Lech catalog, questions, purchase records, access, and progress remain intact.
-- Every user entitled through a legacy shared subject key retains access after the split; no existing paid access is removed or shortened. Existing trial counts and history are not reset by the split.
-- One GAK purchase for 500 KGS unlocks every nested GAK subject; no per-section charge is required. Existing child-key access continues working.
-- Bot and Web agree on catalog, price, and access.
-- The migration can run more than once without duplicating questions or entitlements.
+- Каждый предмет из PDF показан один раз на верном факультете и курсе; строки, которых нет в таблице, не добавлены.
+- У совпадающих предметов разные ключи вопросов, истории и доступа по факультетам. Вопрос, добавленный одному факультету, не появляется в другом.
+- Каталог, вопросы, покупки, доступы и прогресс лечебного дела не повреждены.
+- Ни один пользователь не теряет оплаченный доступ из-за разделения общего ключа; сроки доступа и накопленная история/использованные попытки не сбрасываются.
+- Одна покупка ГАК за 500 сом открывает все его вложенные предметы; отдельная оплата подразделов не требуется. Старые доступы к конкретным разделам продолжают работать.
+- Бот и сайт одинаково отображают каталог, цену и права доступа.
+- Миграцию можно безопасно запустить повторно без дублирования вопросов и доступов.
 
-## Open Detail
+## Зафиксированная область ГАК
 
-Confirm the precise catalog parent of the GAK bundle when implementing: current confirmed hierarchy is `Лечебное дело → 6 курс → ГАК → разделы`. This design treats that GAK group as the 500 KGS product; it does not presume GAK catalogs for other faculties.
+Подтверждённая структура: `Лечебное дело → 6 курс → ГАК → разделы`. Цена 500 сом относится к этой группе и открывает все вложенные разделы. Спецификация не предполагает наличие ГАК у других факультетов.
