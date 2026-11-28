@@ -1,0 +1,7 @@
+FROM registry.fly.io/ameba-bot@sha256:66100de45bbc720e85db1b0442ae2a14ce43dec85dcd09c74f15ddc3ed38a32c
+
+COPY bot_payment_requests.py /app/bot_payment_requests.py
+COPY deploy/bot_receipt_handlers.py /tmp/bot_receipt_handlers.py
+COPY deploy/patch_bot_receipt_overlay.py /tmp/patch_bot_receipt_overlay.py
+RUN python /tmp/patch_bot_receipt_overlay.py /app/main.py /tmp/bot_receipt_handlers.py \
+    && python -m py_compile /app/main.py /app/bot_payment_requests.py

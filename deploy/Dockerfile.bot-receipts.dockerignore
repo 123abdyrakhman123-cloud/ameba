@@ -1,0 +1,7 @@
+**
+!bot_payment_requests.py
+!deploy/
+!deploy/bot_receipt_handlers.py
+!deploy/patch_bot_receipt_overlay.py
+!deploy/Dockerfile.bot-receipts
+!deploy/Dockerfile.bot-receipts.dockerignore
