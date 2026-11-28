@@ -4,7 +4,9 @@ This is an isolated overlay on the previously deployed bot image, pinned by
 digest in `Dockerfile.bot-receipts`. It does not deploy the repository's older
 `main.py`, local question databases, or unrelated website changes.
 
-The patch replaces three Telegram handlers and removes the premature grant
+The patch replaces three Telegram handlers, restricts the legacy photo-ID
+utility to photos explicitly captioned `/photo_id` (with a current admin-role
+check), and removes the premature grant
 button from the QR-view notification. Approval buttons are attached to the
 actual photo/document receipt. Existing analytics, referral bonus code,
 access synchronization and `/grant`, `/barter`, `/revoke` handlers remain.
@@ -21,7 +23,7 @@ flyctl config validate -c fly.bot-receipts.toml
 ```
 
 Check the generated main-module diff before deploying: only
-`show_purchase_page`, `qr_payment_confirm`, `handle_payment_receipt`, and
+`get_photo`, `show_purchase_page`, `qr_payment_confirm`, `handle_payment_receipt`, and
 `admin_grant_from_notification` should change, plus the new helper import.
 
 ## Deployment

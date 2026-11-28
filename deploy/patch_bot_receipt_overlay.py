@@ -5,6 +5,23 @@ from pathlib import Path
 import sys
 
 
+def patch_photo_handler(source):
+    old = '''@dp.message(F.photo, F.from_user.id.in_(ADMIN_IDS))
+async def get_photo(message: Message):
+    file_id = message.photo[-1].file_id
+    await message.answer(f"ID фото:\\n`{file_id}`", parse_mode="Markdown")'''
+    new = '''@dp.message(F.photo, F.caption == "/photo_id")
+async def get_photo(message: Message):
+    if not is_admin(message.from_user.id):
+        await message.answer("Нет прав для служебной команды.")
+        return
+    file_id = message.photo[-1].file_id
+    await message.answer(f"ID фото:\\n`{file_id}`", parse_mode="Markdown")'''
+    if source.count(old) != 1:
+        raise ValueError("Unexpected photo debug handler")
+    return source.replace(old, new, 1)
+
+
 def patch_source(source, handlers):
     replacement_tree = ast.parse(handlers)
     names = {"admin_grant_from_notification", "qr_payment_confirm", "handle_payment_receipt"}
@@ -31,7 +48,7 @@ def patch_source(source, handlers):
         first = min([node.lineno] + [d.lineno for d in node.decorator_list]) - 1
         template_first = min([replacement.lineno] + [d.lineno for d in replacement.decorator_list]) - 1
         lines[first:node.end_lineno] = template_lines[template_first:replacement.end_lineno]
-    source = "".join(lines)
+    source = patch_photo_handler("".join(lines))
     # Opening the payment screen is not a paid receipt; keep its notification informational.
     old = '''                parse_mode="MarkdownV2",
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[
