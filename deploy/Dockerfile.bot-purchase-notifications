@@ -1,0 +1,6 @@
+FROM registry.fly.io/ameba-bot@sha256:3891fe79b0d1c216710c69c6348c2c863f077d06c7b7028a8ddb92749aebcc5c
+
+COPY purchase_notifications.py /app/purchase_notifications.py
+COPY deploy/patch_purchase_notifications.py /tmp/patch_purchase_notifications.py
+RUN python /tmp/patch_purchase_notifications.py bot /app/main.py \
+    && python /tmp/patch_purchase_notifications.py legacy /app/webapp_server.py

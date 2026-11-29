@@ -1,0 +1,6 @@
+**
+!purchase_notifications.py
+!deploy/
+!deploy/patch_purchase_notifications.py
+!deploy/Dockerfile.bot-purchase-notifications
+!deploy/Dockerfile.bot-purchase-notifications.dockerignore

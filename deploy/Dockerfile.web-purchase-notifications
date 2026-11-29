@@ -1,0 +1,5 @@
+FROM registry.fly.io/ameba-web-prod@sha256:ea982855838fbe5db4b630f47ad5bcb7b5d0f39de1cdcfa88be836db4422071e
+
+COPY purchase_notifications.py /app/purchase_notifications.py
+COPY deploy/patch_purchase_notifications.py /tmp/patch_purchase_notifications.py
+RUN python /tmp/patch_purchase_notifications.py web /app/webapp_server.py
