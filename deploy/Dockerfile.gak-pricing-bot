@@ -1,0 +1,4 @@
+FROM registry.fly.io/ameba-bot@sha256:9c01bb4c96af779b7aca8e09d602aa6babe75cff3a46f097cb0f62995b3a9e20
+COPY gak_pricing.py /app/gak_pricing.py
+COPY deploy/patch_gak_pricing.py /tmp/patch_gak_pricing.py
+RUN python /tmp/patch_gak_pricing.py bot /app

@@ -1,0 +1,6 @@
+**
+!gak_pricing.py
+!deploy/
+!deploy/patch_gak_pricing.py
+!deploy/Dockerfile.gak-pricing-bot
+!deploy/Dockerfile.gak-pricing-bot.dockerignore

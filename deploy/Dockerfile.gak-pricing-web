@@ -1,0 +1,4 @@
+FROM registry.fly.io/ameba-web-prod@sha256:41908012fcf00a54a3bb2cb130fd6354dcf35edb051f579c262884a1dc25e183
+COPY gak_pricing.py /app/gak_pricing.py
+COPY deploy/patch_gak_pricing.py /tmp/patch_gak_pricing.py
+RUN python /tmp/patch_gak_pricing.py web /app
