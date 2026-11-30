@@ -31,13 +31,25 @@ Mixed-source hashes and reviewed routes are checked by the importer.
 ## Deployment
 
 ```sh
-flyctl deploy -c fly.predgak-web.toml --ignorefile deploy/Dockerfile.predgak-web.dockerignore --remote-only --image-label predgak-20261130
-flyctl deploy -c fly.predgak-bot.toml --ignorefile deploy/Dockerfile.predgak-bot.dockerignore --remote-only --image-label predgak-20261130
+flyctl deploy -c fly.predgak-web.toml --ignorefile deploy/Dockerfile.predgak-web.dockerignore --remote-only --image-label predgak-20261130-r2
+flyctl deploy -c fly.predgak-bot.toml --ignorefile deploy/Dockerfile.predgak-bot.dockerignore --remote-only --image-label predgak-20261130-r2
 ```
 
 The website script URL changes to `app.js?v=predgak-20261130`.
 Verify health checks, all five section names, 31 PredGAK bank keys, 586 questions,
 11 unpublished provenance records, and an idempotent second import in each app.
+
+## Verified Production Images
+
+- Bot: registry.fly.io/ameba-bot@sha256:9c01bb4c96af779b7aca8e09d602aa6babe75cff3a46f097cb0f62995b3a9e20
+- Web: registry.fly.io/ameba-web-prod@sha256:41908012fcf00a54a3bb2cb130fd6354dcf35edb051f579c262884a1dc25e183
+- Both machines passed health checks on 2026-11-30 after the r2 rollout.
+- Bot question count: 38,468 -> 39,054; web: 40,950 -> 41,536.
+- Each database has 586 PredGAK questions, 597 source records and 11 review-only
+  records. All 27 explicitly approved disputed questions are published.
+- The live website serves the new navigation script and cache-busting version.
+- The first bot rollout exposed slow full-table scans at startup; r2 adds the
+  subject index. Query plans in both production databases confirm indexed lookup.
 
 ## Rollback
 
