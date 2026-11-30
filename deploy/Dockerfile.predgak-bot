@@ -1,0 +1,7 @@
+FROM registry.fly.io/ameba-bot@sha256:1a8e2685db005503b109e0975871e23dc7f119f8185340377d8c0df573cd814b
+
+COPY predgak_catalog.py predgak_import.py predgak_collection.py /app/
+COPY question_data/predgak /app/question_data/predgak
+COPY deploy/predgak_release_seed.py /app/predgak_release_seed.py
+COPY deploy/patch_predgak_overlay.py deploy/predgak_overlay_snippets.json /tmp/predgak-overlay/
+RUN python /tmp/predgak-overlay/patch_predgak_overlay.py bot /app

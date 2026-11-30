@@ -1,0 +1,149 @@
+{
+  "bot": {
+    "faculty_catalog.py": {
+      "sha256": "7dd6381c542197f8864069662f9475f08cb109327e0a68c0f0ed451d271001fe",
+      "replacements": [
+        {
+          "old": "\"\"\"Shared faculty and course catalog used by the bot and web application.\"\"\"\n\nfrom gak_catalog import GAK_SECTIONS, GAK_SUBJECTS_BY_SECTION, GAK_SUBJECT_KEYS\n\n\n_GAK_SECTION_NODES = [\n",
+          "new": "\"\"\"Shared faculty and course catalog used by the bot and web application.\"\"\"\n\nfrom gak_catalog import GAK_SECTIONS, GAK_SUBJECTS_BY_SECTION, GAK_SUBJECT_KEYS as BASE_GAK_SUBJECT_KEYS\nfrom predgak_catalog import PREDGAK_NODE, PREDGAK_SUBJECT_KEYS\n\nGAK_SUBJECT_KEYS = (*BASE_GAK_SUBJECT_KEYS, *PREDGAK_SUBJECT_KEYS)\n\n\n_GAK_SECTION_NODES = [\n"
+        },
+        {
+          "old": "    for section in GAK_SECTIONS\n]\nGAK_NODE = {\"type\": \"group\", \"key\": \"gak\", \"name\": \"🎓 ГАК\", \"children\": _GAK_SECTION_NODES}\n\n\ndef _subject(key, name):\n",
+          "new": "    for section in GAK_SECTIONS\n]\nGAK_NODE = {\"type\": \"group\", \"key\": \"gak\", \"name\": \"🎓 ГАК\", \"children\": _GAK_SECTION_NODES}\nGAK_NODE['children'].append(PREDGAK_NODE)\n\n\ndef _subject(key, name):\n"
+        },
+        {
+          "old": "        yield node_or_nodes\n    elif node_or_nodes.get(\"type\") == \"group\":\n        yield from iter_leaf_subjects(node_or_nodes.get(\"children\", ()))\n",
+          "new": "        yield node_or_nodes\n    elif node_or_nodes.get(\"type\") == \"group\":\n        yield from iter_leaf_subjects(node_or_nodes.get(\"children\", ()))\n\n\ndef find_catalog_path(nodes, key):\n    \"\"\"Return the root-to-node path without flattening intermediate groups.\"\"\"\n    if isinstance(nodes, dict):\n        nodes = [nodes]\n    for node in nodes or ():\n        if node['key'] == key:\n            return [node]\n        path = find_catalog_path(node.get('children', ()), key)\n        if path:\n            return [node, *path]\n    return []\n"
+        }
+      ]
+    },
+    "main.py": {
+      "sha256": "1ed94dfc1c29af1d8559080946744918ceea4839e2c8b4d1712acff6b63f3d4c",
+      "replacements": [
+        {
+          "old": "    select_exam_questions_for_subjects,\n)\nfrom support_chat import parse_support_reply_marker, reply_to_support_message\nfrom faculty_catalog import FACULTIES, GAK_SUBJECT_KEYS, iter_leaf_subjects\nfrom faculty_context import (\n    faculty_name_for_subject,\n    format_feedback_admin_message,\n",
+          "new": "    select_exam_questions_for_subjects,\n)\nfrom support_chat import parse_support_reply_marker, reply_to_support_message\nfrom faculty_catalog import FACULTIES, GAK_SUBJECT_KEYS, iter_leaf_subjects, find_catalog_path\nfrom faculty_context import (\n    faculty_name_for_subject,\n    format_feedback_admin_message,\n"
+        }
+      ],
+      "functions": {
+        "gak_subject_menu_inline": "def gak_subject_menu_inline(section_key):\n    path = find_catalog_path(FACULTIES['lech']['subjects'][6], section_key)\n    section = path[-1] if path else None\n    buttons = [[InlineKeyboardButton(\n        text=s['name'], callback_data=f\"gaksec_{s['key']}\" if s.get('type') == 'group' else f\"subj_lech_6_{s['key']}\",\n    )] for s in (section or {}).get('children', ())]\n    parent = path[-2] if len(path) > 1 else None\n    back = f\"gaksec_{parent['key']}\" if parent and parent['key'] != 'gak' else 'gak_lech_6'\n    buttons.append([InlineKeyboardButton(text=\"⬅️ Назад\", callback_data=back)])\n    return InlineKeyboardMarkup(inline_keyboard=buttons)\n",
+        "handle_gak_section": "async def handle_gak_section(callback: CallbackQuery):\n    section_key = callback.data.removeprefix(\"gaksec_\")\n    path = find_catalog_path(FACULTIES['lech']['subjects'][6], section_key)\n    section = path[-1] if path else None\n    if section is None or section.get('type') != 'group':\n        await callback.answer(\"Раздел не найден.\")\n        return\n    title = ' — '.join(node['name'] for node in path)\n    prompt = 'Выберите раздел или предмет:' if section.get('children') else 'Вопросы этого раздела пока не добавлены.'\n    await callback.message.edit_text(\n        f\"{title}\\n\\n{prompt}\",\n        reply_markup=gak_subject_menu_inline(section_key),\n    )\n    await callback.answer()\n",
+        "show_subject_modes": "async def show_subject_modes(callback_or_message, subject, fac_key, course_num):\n    user_id = callback_or_message.from_user.id if isinstance(callback_or_message, CallbackQuery) else callback_or_message.from_user.id\n    has_acc = has_access(user_id, subject)\n    path = find_catalog_path(FACULTIES.get(fac_key, {}).get('subjects', {}).get(course_num, []), subject)\n    section_key = path[-2]['key'] if len(path) > 1 else GAK_SUBJECT_SECTION.get(subject)\n    back_callback = f\"gaksec_{section_key}\" if section_key else None\n    markup = mode_inline(subject, fac_key, course_num, has_acc=has_acc, back_callback=back_callback)\n\n    # Найдём красивое название предмета\n    subj_name = subject_name(subject)\n\n    text = f\"Вы выбрали предмет: *{subj_name}*.\\nВыберите режим, чтобы начать обучение:\"\n    if isinstance(callback_or_message, CallbackQuery):\n        try:\n            await callback_or_message.message.edit_text(text, parse_mode=\"Markdown\", reply_markup=markup)\n        except Exception:\n            await callback_or_message.answer(\"Режимы доступны.\", show_alert=True)\n    elif isinstance(callback_or_message, Message):\n        await callback_or_message.answer(text, parse_mode=\"Markdown\", reply_markup=markup)\n"
+      }
+    },
+    "webapp_server.py": {
+      "sha256": "4d65403e97ad79ac2d2ca1b305a18fbb22af838b55b2f5ea2170f623c460b496",
+      "functions": {
+        "serialize_node": "def serialize_node(node, parent_section=None):\n    result = dict(node)\n    result['parent_group_key'] = parent_section\n    if node.get(\"type\") == \"group\":\n        result[\"children\"] = [serialize_node(child, node['key']) for child in node.get(\"children\", [])]\n        if node.get(\"key\") == \"gak\":\n            result[\"access\"] = has_subject_access(user_purchases, \"gakair\")\n            result[\"purchase_key\"] = \"gak\"\n            result[\"price\"] = get_subject_price(\"gak\")\n        return result\n    key = node[\"key\"]\n    result.update({\n        \"access\": has_subject_access(user_purchases, key),\n        \"trial\": user_trials.get(key, 0),\n        \"purchase_key\": purchase_key_for_subject(key),\n        \"price\": get_subject_price(purchase_key_for_subject(key)),\n    })\n    if parent_section:\n        result[\"section_key\"] = parent_section\n    return result\n"
+      }
+    },
+    "init_db.py": {
+      "sha256": "64820992802a612ea5d24d60abe293f903b6cd5efa057dc9fe843a5ef77a2471",
+      "replacements": [
+        {
+          "old": "\nconn.commit()\nconn.close()\nprint(f\"[init_db] БД готова: {DB_PATH}\")\n",
+          "new": "\nconn.commit()\nconn.close()\nfrom predgak_release_seed import seed_predgak\nseed_predgak(DB_PATH)\nprint(f\"[init_db] БД готова: {DB_PATH}\")\n"
+        }
+      ]
+    },
+    "static/app.js": {
+      "sha256": "8e4385346dbc49d316975b8204037fa89f28f15fc830db22670dc5105926cd2f",
+      "replacements": [
+        {
+          "old": "    else if (path === 'subjects') navigate('courses/' + params[0]);\n    else if (path === 'groups') {\n        const [faculty, course, group] = params;\n        if (group === 'gak') navigate(`subjects/${faculty}/${course}`);\n        else navigate(`groups/${faculty}/${course}/gak`);\n    }\n    else if (path === 'modes') {\n        const faculty = params[0], course = params[1], subject = params[2];\n",
+          "new": "    else if (path === 'subjects') navigate('courses/' + params[0]);\n    else if (path === 'groups') {\n        const [faculty, course, group] = params;\n        const node = findCatalogNode(CONFIG?.faculties[faculty]?.subjects[String(course)], group);\n        navigate(node?.parent_group_key ? `groups/${faculty}/${course}/${node.parent_group_key}` : `subjects/${faculty}/${course}`);\n    }\n    else if (path === 'modes') {\n        const faculty = params[0], course = params[1], subject = params[2];\n"
+        }
+      ]
+    },
+    "static/index.html": {
+      "sha256": "090aeb55889d7eb4ee8a4b1bd43c28f0cd8b277ee21d18baa9bf13ffe70250a7",
+      "replacements": [
+        {
+          "old": "    <div id=\"app\">\n        <div class=\"loading\">Загрузка...</div>\n    </div>\n    <script src=\"/static/app.js?v=12\"></script>\n</body>\n</html>\n",
+          "new": "    <div id=\"app\">\n        <div class=\"loading\">Загрузка...</div>\n    </div>\n    <script src=\"/static/app.js?v=predgak-20261130\"></script>\n</body>\n</html>\n"
+        }
+      ]
+    }
+  },
+  "web": {
+    "faculty_catalog.py": {
+      "sha256": "75b242371333dae06ae2ee8b900a5bc9780b4f496ecdddcdca65329ca7459879",
+      "replacements": [
+        {
+          "old": "\"\"\"Canonical faculty and course question-bank catalog for bot and web.\"\"\"\n\nfrom gak_catalog import GAK_SECTIONS, GAK_SUBJECTS_BY_SECTION, GAK_SUBJECT_KEYS\n\n\nGAK_NODE = {\n",
+          "new": "\"\"\"Canonical faculty and course question-bank catalog for bot and web.\"\"\"\n\nfrom gak_catalog import GAK_SECTIONS, GAK_SUBJECTS_BY_SECTION, GAK_SUBJECT_KEYS as BASE_GAK_SUBJECT_KEYS\nfrom predgak_catalog import PREDGAK_NODE, PREDGAK_SUBJECT_KEYS\n\nGAK_SUBJECT_KEYS = (*BASE_GAK_SUBJECT_KEYS, *PREDGAK_SUBJECT_KEYS)\n\n\nGAK_NODE = {\n"
+        },
+        {
+          "old": "        for section in GAK_SECTIONS\n    ],\n}\n\n\ndef _subject(key, name):\n",
+          "new": "        for section in GAK_SECTIONS\n    ],\n}\nGAK_NODE['children'].append(PREDGAK_NODE)\n\n\ndef _subject(key, name):\n"
+        },
+        {
+          "old": "        yield node_or_nodes\n    elif node_or_nodes.get(\"type\") == \"group\":\n        yield from iter_leaf_subjects(node_or_nodes.get(\"children\", ()))\n",
+          "new": "        yield node_or_nodes\n    elif node_or_nodes.get(\"type\") == \"group\":\n        yield from iter_leaf_subjects(node_or_nodes.get(\"children\", ()))\n\n\ndef find_catalog_path(nodes, key):\n    \"\"\"Return the root-to-node path without flattening intermediate groups.\"\"\"\n    if isinstance(nodes, dict):\n        nodes = [nodes]\n    for node in nodes or ():\n        if node['key'] == key:\n            return [node]\n        path = find_catalog_path(node.get('children', ()), key)\n        if path:\n            return [node, *path]\n    return []\n"
+        }
+      ]
+    },
+    "webapp_server.py": {
+      "sha256": "68303dbe6f167b20b117d05b6ca67bcd25c34df33cf81ec78eaf8b491088e79a",
+      "functions": {
+        "_web_learning_config": "def _web_learning_config(identity):\n    from webapp_catalog import CATALOG_TREES, FACULTIES\n\n    faculties = {}\n    access = {}\n    trial_info = {}\n    user_id = int(identity.account_key) if identity.provider == \"telegram\" else identity.account_key\n    trials = _load_trials(user_id)\n    access_subjects = learning_data.get_access_subjects(_REQUEST_DB_PATH.get(), identity)\n    for faculty_key, faculty in FACULTIES.items():\n        subjects_by_course = {}\n        for course, subjects in faculty[\"subjects\"].items():\n            subjects_by_course[str(course)] = subjects\n            for subject in subjects:\n                key = subject[\"key\"]\n                access[key] = key in access_subjects\n                trial_info[key] = trials.get(user_id, {}).get(key, 0)\n        faculties[faculty_key] = {\n            \"name\": faculty[\"name\"], \"courses\": faculty[\"courses\"], \"subjects\": subjects_by_course,\n        }\n    for key in RADIOLOGY_SUBJECT_KEYS:\n        access[key] = True\n        trial_info[key] = 0\n    return {\n        \"faculties\": faculties,\n        \"catalog_tree\": CATALOG_TREES,\n        \"radiology_modes\": RADIOLOGY_MODES,\n        \"gak_subject_keys\": list(GAK_SUBJECT_KEYS),\n        \"access\": access,\n        \"trials\": trial_info,\n        \"gak_trial_used\": trials.get(user_id, {}).get(\"gak\", 0),\n        \"gak_access\": \"gak\" in access_subjects,\n        \"user\": {\"id\": user_id, \"first_name\": identity.display_name},\n    }\n"
+      }
+    },
+    "webapp_catalog.py": {
+      "sha256": "af02822558be5b50d224ac748163933916722e24544bb03127658812003ed8f2",
+      "replacements": [
+        {
+          "old": "\"\"\"Flat web representation of the bot's canonical faculty catalog.\"\"\"\n\nfrom faculty_catalog import FACULTIES as BOT_FACULTIES\n\n\ndef _web_subjects(nodes, groups=()):\n",
+          "new": "\"\"\"Flat web representation of the bot's canonical faculty catalog.\"\"\"\n\nfrom faculty_catalog import FACULTIES as BOT_FACULTIES\n\nCATALOG_TREES = {\n    faculty: {str(course): nodes for course,nodes in data['subjects'].items()\n              if any(node.get('type') == 'group' for node in nodes)}\n    for faculty,data in BOT_FACULTIES.items()\n}\n\n\ndef _web_subjects(nodes, groups=()):\n"
+        },
+        {
+          "old": "            yield from _web_subjects(node.get(\"children\", ()), (*groups, node[\"name\"]))\n        else:\n            name = node[\"name\"]\n            if groups:\n                name = \" · \".join((*groups, name))\n            yield {\"key\": node[\"key\"], \"name\": name}\n\n",
+          "new": "            yield from _web_subjects(node.get(\"children\", ()), (*groups, node[\"name\"]))\n        else:\n            name = node[\"name\"]\n            if 'ПредГАК фотографии' in groups:\n                name = f'ПредГАК · {name}'\n            elif groups:\n                name = \" · \".join((*groups, name))\n            yield {\"key\": node[\"key\"], \"name\": name}\n\n"
+        }
+      ]
+    },
+    "web_static/app.js": {
+      "sha256": "779d5f7f8ff7530d559b57bb915b289e87538965efefe40f3a3fc2c8645c3984",
+      "replacements": [
+        {
+          "old": "                if (params.length) await renderSubjects(params[0], parseInt(params[1]));\n                else await renderSubjectCatalog();\n                break;\n            case 'progress':\n                await renderProgress();\n                break;\n",
+          "new": "                if (params.length) await renderSubjects(params[0], parseInt(params[1]));\n                else await renderSubjectCatalog();\n                break;\n            case 'groups':\n                await renderCatalogGroup(params[0], parseInt(params[1]), params[2]);\n                break;\n            case 'progress':\n                await renderProgress();\n                break;\n"
+        },
+        {
+          "old": "    if (!fac || !Number.isInteger(courseNum) || courseNum < 1 || courseNum > fac.courses) return navigate('tests');\n\n    const subjects = fac.subjects[String(courseNum)] || [];\n    const subjectCards = subjects.map((subject, index) => {\n        const questionCount = (dashboard.subjects || []).find(item => item.key === subject.key)?.question_count || 0;\n        const access = !!cfg.access[subject.key];\n        const remaining = Math.max(0, 5 - (cfg.trials[subject.key] || 0));\n",
+          "new": "    if (!fac || !Number.isInteger(courseNum) || courseNum < 1 || courseNum > fac.courses) return navigate('tests');\n\n    const subjects = fac.subjects[String(courseNum)] || [];\n    let subjectCards = subjects.map((subject, index) => {\n        const questionCount = (dashboard.subjects || []).find(item => item.key === subject.key)?.question_count || 0;\n        const access = !!cfg.access[subject.key];\n        const remaining = Math.max(0, 5 - (cfg.trials[subject.key] || 0));\n"
+        },
+        {
+          "old": "        if (questionCount <= 0) return `<div class=\"course-subject-row course-subject-unavailable\" aria-disabled=\"true\">${subjectMark({ key: subject.key, name: subject.name }, index)}<span class=\"course-subject-copy\"><strong>${escapeHTML(subject.name)}</strong><small>${detail}</small></span></div>`;\n        return `<a class=\"course-subject-row\" href=\"#modes/${encodeURIComponent(facKey)}/${courseNum}/${encodeURIComponent(subject.key)}\">${subjectMark({ key: subject.key, name: subject.name }, index)}<span class=\"course-subject-copy\"><strong>${escapeHTML(subject.name)}</strong><small>${detail} · ${accessText}</small></span><span class=\"subject-chevron\" aria-hidden=\"true\">›</span></a>`;\n    }).join('');\n    let gakModes = '';\n    if (facKey === 'lech' && courseNum === 6) {\n        const gakSubjects = new Set(cfg.gak_subject_keys || []);\n",
+          "new": "        if (questionCount <= 0) return `<div class=\"course-subject-row course-subject-unavailable\" aria-disabled=\"true\">${subjectMark({ key: subject.key, name: subject.name }, index)}<span class=\"course-subject-copy\"><strong>${escapeHTML(subject.name)}</strong><small>${detail}</small></span></div>`;\n        return `<a class=\"course-subject-row\" href=\"#modes/${encodeURIComponent(facKey)}/${courseNum}/${encodeURIComponent(subject.key)}\">${subjectMark({ key: subject.key, name: subject.name }, index)}<span class=\"course-subject-copy\"><strong>${escapeHTML(subject.name)}</strong><small>${detail} · ${accessText}</small></span><span class=\"subject-chevron\" aria-hidden=\"true\">›</span></a>`;\n    }).join('');\n    const tree = cfg.catalog_tree?.[facKey]?.[String(courseNum)];\n    if (tree?.length) {\n        subjectCards = tree.map(node => `<a class=\"course-subject-row\" href=\"#groups/${encodeURIComponent(facKey)}/${courseNum}/${encodeURIComponent(node.key)}\"><span class=\"course-subject-copy\"><strong>${escapeHTML(node.name)}</strong></span><span class=\"subject-chevron\" aria-hidden=\"true\">›</span></a>`).join('');\n    }\n    let gakModes = '';\n    if (facKey === 'lech' && courseNum === 6) {\n        const gakSubjects = new Set(cfg.gak_subject_keys || []);\n"
+        },
+        {
+          "old": "}\n\n// --- Modes ---\nasync function renderModes(facKey, courseNum, subject) {\n    const [cfg, dashboard] = await Promise.all([loadConfig(), api('GET', '/api/dashboard')]);\n    const fac = cfg.faculties[facKey];\n",
+          "new": "}\n\n// --- Modes ---\nfunction findCatalogPath(nodes, key) {\n    for (const node of nodes || []) {\n        if (node.key === key) return [node];\n        const child = findCatalogPath(node.children, key);\n        if (child.length) return [node, ...child];\n    }\n    return [];\n}\n\nfunction catalogQuestionCount(node, counts) {\n    if (node.type !== 'group') return counts.get(node.key) || 0;\n    return (node.children || []).reduce((total, child) => total + catalogQuestionCount(child, counts), 0);\n}\n\nasync function renderCatalogGroup(facKey, courseNum, key) {\n    const [cfg, dashboard] = await Promise.all([loadConfig(), api('GET', '/api/dashboard')]);\n    const path = findCatalogPath(cfg.catalog_tree?.[facKey]?.[String(courseNum)], key);\n    const node = path[path.length - 1];\n    if (!node || node.type !== 'group') return navigate(`subjects/${facKey}/${courseNum}`);\n    const parent = path[path.length - 2];\n    const back = parent\n        ? `groups/${encodeURIComponent(facKey)}/${courseNum}/${encodeURIComponent(parent.key)}`\n        : `subjects/${encodeURIComponent(facKey)}/${courseNum}`;\n    const counts = new Map((dashboard.subjects || []).map(item => [item.key, Number(item.question_count) || 0]));\n    const rows = (node.children || []).map(child => {\n        const count = catalogQuestionCount(child, counts);\n        const isGroup = child.type === 'group';\n        const detail = count ? formatRussianCount(count, ['вопрос', 'вопроса', 'вопросов']) : 'Вопросы пока не добавлены';\n        const body = `<span class=\"course-subject-copy\"><strong>${escapeHTML(child.name)}</strong><small>${detail}</small></span>`;\n        if (!isGroup && !count) return `<div class=\"course-subject-row course-subject-unavailable\" aria-disabled=\"true\">${body}</div>`;\n        const target = isGroup ? `groups/${facKey}/${courseNum}/${child.key}` : `modes/${facKey}/${courseNum}/${child.key}`;\n        return `<a class=\"course-subject-row\" href=\"#${target}\">${body}<span class=\"subject-chevron\" aria-hidden=\"true\">›</span></a>`;\n    }).join('');\n    const trail = path.slice(0, -1).map(item => item.name).join(' · ');\n    const content = `<section class=\"page-intro\"><a class=\"back-link\" href=\"#${back}\">← ${escapeHTML(parent?.name || `${courseNum} курс`)}</a><p class=\"eyebrow\">${courseNum} КУРС${trail ? ` · ${escapeHTML(trail)}` : ''}</p><h1>${escapeHTML(node.name)}</h1></section>${rows ? `<div class=\"course-subject-list\">${rows}</div>` : '<section class=\"empty-state\"><h2>Вопросы пока не добавлены</h2></section>'}`;\n    renderShell('tests', content);\n}\n\nasync function renderModes(facKey, courseNum, subject) {\n    const [cfg, dashboard] = await Promise.all([loadConfig(), api('GET', '/api/dashboard')]);\n    const fac = cfg.faculties[facKey];\n"
+        },
+        {
+          "old": "    const questionCount = (dashboard.subjects || []).find(item => item.key === subject)?.question_count || 0;\n    if (questionCount <= 0) return renderShell('tests', `<section class=\"page-intro\"><a class=\"back-link\" href=\"#subjects/${encodeURIComponent(facKey)}/${courseNum}\">← Предметы курса</a><h1>${escapeHTML(subjName)}</h1></section><div class=\"empty-state\"><h2>Вопросов по этому предмету пока нет</h2><p>Выберите другой предмет.</p></div>`);\n\n    let html = `<section class=\"page-intro\"><a class=\"back-link\" href=\"#subjects/${encodeURIComponent(facKey)}/${courseNum}\" onclick=\"navigate('subjects/${encodeURIComponent(facKey)}/${courseNum}'); return false\">← Предметы курса</a><p class=\"eyebrow\">${courseNum} КУРС</p><h1>${escapeHTML(subjName)}</h1><p>Выберите режим занятий.</p></section>`;\n\n    if (!hasAccess) {\n        html += `<section class=\"mode-trial-status\" aria-label=\"Пробный доступ\">\n",
+          "new": "    const questionCount = (dashboard.subjects || []).find(item => item.key === subject)?.question_count || 0;\n    if (questionCount <= 0) return renderShell('tests', `<section class=\"page-intro\"><a class=\"back-link\" href=\"#subjects/${encodeURIComponent(facKey)}/${courseNum}\">← Предметы курса</a><h1>${escapeHTML(subjName)}</h1></section><div class=\"empty-state\"><h2>Вопросов по этому предмету пока нет</h2><p>Выберите другой предмет.</p></div>`);\n\n    const catalogPath = findCatalogPath(cfg.catalog_tree?.[facKey]?.[String(courseNum)], subject);\n    const parentGroup = catalogPath[catalogPath.length - 2];\n    const backRoute = parentGroup ? `groups/${encodeURIComponent(facKey)}/${courseNum}/${encodeURIComponent(parentGroup.key)}` : `subjects/${encodeURIComponent(facKey)}/${courseNum}`;\n    let html = `<section class=\"page-intro\"><a class=\"back-link\" href=\"#${backRoute}\">← ${escapeHTML(parentGroup?.name || 'Предметы курса')}</a><p class=\"eyebrow\">${courseNum} КУРС</p><h1>${escapeHTML(subjName)}</h1><p>Выберите режим занятий.</p></section>`;\n\n    if (!hasAccess) {\n        html += `<section class=\"mode-trial-status\" aria-label=\"Пробный доступ\">\n"
+        }
+      ]
+    },
+    "web_main.py": {
+      "sha256": "8e2df9da8565fb2360cbb8e18f5b09c68ae455ad3b691ef3c6d6e424731eb9c6",
+      "replacements": [
+        {
+          "old": "\ndef main() -> None:\n    settings = WebSettings.from_env()\n    web.run_app(create_web_app(settings), host=settings.host, port=settings.port)\n\n\n",
+          "new": "\ndef main() -> None:\n    settings = WebSettings.from_env()\n    from predgak_release_seed import seed_predgak\n    seed_predgak(settings.db_path)\n    web.run_app(create_web_app(settings), host=settings.host, port=settings.port)\n\n\n"
+        }
+      ]
+    },
+    "web_static/index.html": {
+      "sha256": "c86b8dffb4d48722f59ddbd0678ff693aba22f495c19b456de0790572f91aee5",
+      "replacements": [
+        {
+          "old": "</head>\n<body>\n    <div id=\"app\"><div class=\"loading\">Загрузка...</div></div>\n    <script src=\"/static/app.js?v=27\"></script>\n</body>\n</html>\n",
+          "new": "</head>\n<body>\n    <div id=\"app\"><div class=\"loading\">Загрузка...</div></div>\n    <script src=\"/static/app.js?v=predgak-20261130\"></script>\n</body>\n</html>\n"
+        }
+      ]
+    }
+  }
+}

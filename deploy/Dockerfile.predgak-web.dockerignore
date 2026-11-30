@@ -1,0 +1,13 @@
+**
+!predgak_catalog.py
+!predgak_import.py
+!predgak_collection.py
+!question_data/
+!question_data/predgak/
+!question_data/predgak/**
+!deploy/
+!deploy/predgak_release_seed.py
+!deploy/patch_predgak_overlay.py
+!deploy/predgak_overlay_snippets.json
+!deploy/Dockerfile.predgak-web
+!deploy/Dockerfile.predgak-web.dockerignore
