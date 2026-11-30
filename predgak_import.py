@@ -163,6 +163,7 @@ def import_batch(conn, items, bank_by_section=None, *, approved_review_keys=()):
             correct_option INTEGER, explanation TEXT, option6 TEXT)''')
         if 'option6' not in {r[1] for r in conn.execute('PRAGMA table_info(questions)')}:
             conn.execute('ALTER TABLE questions ADD COLUMN option6 TEXT')
+        conn.execute('CREATE INDEX IF NOT EXISTS idx_predgak_subject_lookup ON questions(subject)')
         conn.execute('''CREATE TABLE IF NOT EXISTS predgak_sources (
             source_key TEXT PRIMARY KEY, number INTEGER NOT NULL, original_number INTEGER NOT NULL,
             source_file TEXT NOT NULL, section TEXT NOT NULL, status TEXT NOT NULL,

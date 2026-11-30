@@ -25,6 +25,8 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256(backup.read_bytes()).hexdigest(),digest)
             with sqlite3.connect(db) as conn:
                 self.assertEqual(conn.execute('SELECT * FROM sessions').fetchall(),[(42,'ongoing exam')])
+                plan=conn.execute('EXPLAIN QUERY PLAN SELECT id FROM questions WHERE subject=?',('predgak_pediatrics',)).fetchall()
+                self.assertTrue(any('idx_predgak_subject_lookup' in row[-1] for row in plan))
             with sqlite3.connect(backup) as conn:
                 self.assertEqual(conn.execute('SELECT * FROM sessions').fetchall(),[(42,'ongoing exam')])
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE name='predgak_sources'").fetchone()[0],0)

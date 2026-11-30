@@ -22,6 +22,8 @@ creates an atomic backup beside it with suffix `.before-predgak-20261130`.
 It never replaces the live database. Questions are appended transactionally;
 existing questions, grants, accounts, sessions and answer history are retained.
 New bank keys inherit the existing GAK access policy and price.
+The importer creates an index on `questions(subject)` so startup rechecks do not
+scan the entire production question bank for each source record.
 
 Files under `question_data/predgak/november30` are immutable input snapshots.
 Mixed-source hashes and reviewed routes are checked by the importer.
