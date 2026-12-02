@@ -1,0 +1,3 @@
+FROM registry.fly.io/ameba-web-prod@sha256:651309e73861728463da9d6bbcfc53f64d6fe241a5f745df2c746c5bc20cfda0
+COPY deploy/patch_web_global_stream.py /tmp/patch_web_global_stream.py
+RUN python /tmp/patch_web_global_stream.py /app
