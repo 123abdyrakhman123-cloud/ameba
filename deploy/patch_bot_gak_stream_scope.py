@@ -52,6 +52,42 @@ replacement = '''def get_next_global_practice_question(user_id):
 '''
 text = text[:start] + replacement + text[end:]
 for old, new in (
+    (
+        '''    if subject == "all":
+        conn = db_conn()
+        try:
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                q = next_practice_question_all(conn, "telegram", user_id)
+        finally:
+            conn.close()
+    else:
+        q = get_next_practice_question(user_id, subject)
+''',
+        '''    q = get_next_global_practice_question(user_id) if subject == "all" else get_next_practice_question(user_id, subject)
+''',
+    ),
+    (
+        '''    if subject == "all":
+        conn = db_conn()
+        try:
+            with conn:
+                conn.execute("BEGIN IMMEDIATE")
+                new_question = next_practice_question_all(conn, "telegram", user_id)
+        finally:
+            conn.close()
+    else:
+        new_question = get_next_practice_question(user_id, subject)
+''',
+        '''    new_question = get_next_global_practice_question(user_id) if subject == "all" else get_next_practice_question(user_id, subject)
+''',
+    ),
+):
+    if text.count(old) != 1:
+        raise SystemExit(f"Global stream handler anchor mismatch ({text.count(old)}): {old[:80]!r}")
+    text = text.replace(old, new, 1)
+
+for old, new in (
     ('text="🔀 Все вопросы подряд"', 'text="🔀 Все вопросы ГАК"'),
     ('"📖 *Общий поток вопросов*\\n\\n"', '"📖 *Общий поток вопросов ГАК*\\n\\n"'),
     ('"🔀 Общий поток · {subject_name(q[1])}', '"🔀 ГАК · {subject_name(q[1])}'),
