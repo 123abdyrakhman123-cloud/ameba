@@ -1,0 +1,4 @@
+*
+!deploy/
+deploy/*
+!deploy/patch_bot_global_stream.py

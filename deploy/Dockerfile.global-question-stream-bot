@@ -1,0 +1,3 @@
+FROM registry.fly.io/ameba-bot@sha256:793461b02f2c7f3cfa45139a5e00e3fe08adb35c074cb7e613df6a5b84910437
+COPY deploy/patch_bot_global_stream.py /tmp/patch_bot_global_stream.py
+RUN python /tmp/patch_bot_global_stream.py /app
