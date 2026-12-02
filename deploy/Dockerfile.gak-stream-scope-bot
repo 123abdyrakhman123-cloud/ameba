@@ -1,0 +1,3 @@
+FROM registry.fly.io/ameba-bot@sha256:59a4da96fcfa96edcfd685febc171ecdb7867b6adc54084f20b90a93300aa73d
+COPY deploy/patch_bot_gak_stream_scope.py /tmp/patch_bot_gak_stream_scope.py
+RUN python /tmp/patch_bot_gak_stream_scope.py /app

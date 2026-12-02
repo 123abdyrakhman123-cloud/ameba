@@ -1,0 +1,3 @@
+FROM registry.fly.io/ameba-web-prod@sha256:19140d39be6de9ce83213f1799073007bd193d909db6743c304e1ef75a3ff2fe
+COPY deploy/patch_gak_stream_scope.py /tmp/patch_gak_stream_scope.py
+RUN python /tmp/patch_gak_stream_scope.py /app

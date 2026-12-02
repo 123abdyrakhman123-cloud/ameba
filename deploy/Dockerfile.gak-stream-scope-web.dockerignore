@@ -1,0 +1,4 @@
+*
+!deploy/
+deploy/*
+!deploy/patch_gak_stream_scope.py
