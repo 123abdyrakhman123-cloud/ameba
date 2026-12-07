@@ -1,0 +1,11 @@
+FROM registry.fly.io/ameba-bot@sha256:0a47eb801f332448de4ff2a6e523f780eaebd2e396a3be4b4b4ef77d822a9af5
+
+COPY deploy/patch_bot_subjects_overlay.py /tmp/patch_bot_subjects_overlay.py
+COPY deploy/bot_subject_additions.py /app/bot_subject_additions.py
+COPY web_question_data/subject_additions/hygiene_children_adolescents.txt /app/web_question_data/subject_additions/hygiene_children_adolescents.txt
+COPY web_question_data/subject_additions/faculty_pediatrics.txt /app/web_question_data/subject_additions/faculty_pediatrics.txt
+COPY web_question_data/subject_additions/epidemiology.txt /app/web_question_data/subject_additions/epidemiology.txt
+COPY web_question_data/subject_additions/analytical_chemistry.txt /app/web_question_data/subject_additions/analytical_chemistry.txt
+
+RUN python /tmp/patch_bot_subjects_overlay.py /app/faculty_catalog.py /app/init_db.py \
+    && python -m py_compile /app/faculty_catalog.py /app/init_db.py /app/bot_subject_additions.py
