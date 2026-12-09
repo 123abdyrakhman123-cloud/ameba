@@ -1,4 +1,4 @@
-FROM registry.fly.io/ameba-web-prod:deployment-01M979Z1PXDACBN54FY8G53KSB
+FROM registry.fly.io/ameba-web-prod:deployment-01M9CHNWYQA2NTW3HKMZ480914
 
 WORKDIR /app
 

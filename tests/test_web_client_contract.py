@@ -43,6 +43,8 @@ class BrowserClientContractTests(unittest.TestCase):
         self.assertIn("white-space: pre-line", style)
         self.assertIn("Появится на главной веб-приложения", admin)
         self.assertNotIn("отправится в Telegram", admin)
+        self.assertIn("const announcementsHtml =", client)
+        self.assertIn("renderShell('home', content, { rail })", client)
 
     def test_search_renders_only_question_snippets_and_never_answers(self):
         client = (ROOT / "web_static/app.js").read_text()

@@ -196,8 +196,9 @@ function subjectMark(subject, index) {
 
 async function renderDashboard() {
     app.innerHTML = '<div class="loading">Загружаем вашу базу знаний...</div>';
-    const [dashboard, progress, rating] = await Promise.all([
+    const [dashboard, progress, rating, announcements] = await Promise.all([
         api('GET', '/api/dashboard'), api('GET', '/api/progress'), api('GET', '/api/leaderboard'),
+        api('GET', '/api/announcements').catch(() => ({ announcements: [] })),
     ]);
     if (dashboard.error || progress.error) throw new Error('Dashboard data unavailable');
     const accuracy = progress.summary.accuracy_percent;
@@ -215,7 +216,8 @@ async function renderDashboard() {
         <section class="rail-panel ranking-panel"><div class="panel-heading"><h2>Мой рейтинг</h2><span class="trophy-mark" aria-hidden="true">★</span></div><strong class="rank-position">${escapeHTML(rankText)}</strong><p>${rating.enabled ? `${rating.entries?.find(item => item.rank === rating.rank)?.points ?? 0} баллов` : 'Псевдоним можно выбрать в настройках рейтинга'}</p><a class="text-link" href="#rating">Открыть рейтинг <span aria-hidden="true">→</span></a></section>
         <section class="mascot-note"><img src="/static/assets/ameba-mascot.webp" alt="Амёба читает книгу" loading="lazy"><p>Шаг за шагом<br>к уверенности</p></section>
     </aside>`;
-    const content = `
+    const announcementsHtml = (announcements.announcements || []).map(item => `<section class="info-box info"><strong>${escapeHTML(item.title)}</strong><div style="white-space:pre-line">${escapeHTML(item.body)}</div></section>`).join('');
+    const content = `${announcementsHtml}
         <section class="dashboard-hero">
             <div class="hero-copy"><p class="eyebrow">ВАША БАЗА ЗНАНИЙ</p><h1>Подготовка<br>к экзаменам</h1><p>Учитесь в своём темпе. Отслеживайте прогресс и возвращайтесь к сложным вопросам.</p><div class="hero-actions"><button class="action-primary" type="button" onclick="navigate('tests')">Начать подготовку <span aria-hidden="true">→</span></button><button class="action-secondary" type="button" onclick="navigate('subjects')">Все предметы</button></div></div>
             <img class="hero-mascot" src="/static/assets/ameba-mascot.webp" alt="Амёба изучает медицинские материалы">
