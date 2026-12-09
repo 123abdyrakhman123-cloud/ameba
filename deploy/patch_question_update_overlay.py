@@ -36,3 +36,9 @@ replace_once(
     const content = `${announcementsHtml}
         <section class=\"dashboard-hero\">""",
 )
+
+replace_once(
+    Path("/app/web_static/index.html"),
+    "/static/app.js?v=practice-navigation-20261207",
+    "/static/app.js?v=question-updates-20261209",
+)
