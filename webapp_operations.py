@@ -1,4 +1,9 @@
 import sqlite3
+from question_update_notifications import (
+    ensure_question_update_schema,
+    get_question_update_template as _get_question_update_template,
+    set_question_update_template as _set_question_update_template,
+)
 
 
 def create_support_ticket(db_path, provider, account_key, message):
@@ -97,3 +102,13 @@ def get_promo(db_path):
     with sqlite3.connect(db_path) as conn:
         row = conn.execute("SELECT text FROM web_promo WHERE id=1").fetchone()
         return row[0] if row else ""
+
+
+def get_question_update_template(db_path):
+    with sqlite3.connect(db_path) as conn:
+        return _get_question_update_template(conn)
+
+
+def set_question_update_template(db_path, title, body):
+    with sqlite3.connect(db_path) as conn:
+        _set_question_update_template(conn, title, body)

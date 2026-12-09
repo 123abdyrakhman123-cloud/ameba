@@ -104,13 +104,18 @@ async function showSupport() {
 }
 
 async function showContent() {
-    const [promo, announcements] = await Promise.all([api('GET','/api/promo'), api('GET','/api/announcements')]);
+    const [promo, announcements, questionTemplate] = await Promise.all([
+      api('GET','/api/promo'), api('GET','/api/announcements'),
+      api('GET','/api/admin/question-update-template'),
+    ]);
     root.innerHTML = `<div class="view-head"><div><h1>Объявления и промо</h1><p>Контент, который увидят пользователи веб-приложения</p></div></div>
       <form id="promoForm" class="form-block"><h2>Промо-текст</h2><label class="label">Текст<textarea class="field" name="text" rows="3">${esc(promo.text)}</textarea></label><div class="toolbar"><button class="button primary">Сохранить промо</button><button id="clearPromo" type="button" class="button">Очистить</button></div></form>
+      <form id="questionTemplateForm" class="form-block"><h2>Автообъявление о новых вопросах</h2><p class="row-meta">Появится на главной веб-приложения. Переменные: {subject}, {added_count}, {old_count}, {total_count}, {path}.</p><div class="form-grid">${field('Заголовок','title',questionTemplate.title,true)}<label class="label wide">Текст<textarea class="field" name="body" rows="6" required>${esc(questionTemplate.body)}</textarea></label></div><button class="button primary" style="margin-top:10px">Сохранить шаблон</button></form>
       <form id="announcementForm" class="form-block"><h2>Новое объявление</h2><div class="form-grid">${field('Заголовок','title','',true)}<label class="label wide">Текст<textarea class="field" name="body" rows="4" required></textarea></label></div><button class="button primary" style="margin-top:10px">Опубликовать</button></form>
       <div class="form-block"><h2>Активные объявления</h2><div class="data-list">${announcements.announcements.map(item=>`<article class="row"><div><div class="row-title">${esc(item.title)}</div><div>${esc(item.body)}</div><div class="row-meta">${esc(item.created_at)}</div></div></article>`).join('')||'<div class="empty-state">Объявлений нет</div>'}</div></div>`;
     document.getElementById('promoForm').onsubmit = async event => { event.preventDefault(); const text = new FormData(event.currentTarget).get('text'); try { await api('POST','/api/admin/promo',{text}); message('Промо сохранено'); } catch(error) { message(error.message,true); } };
     document.getElementById('clearPromo').onclick = async () => { try { await api('POST','/api/admin/promo',{text:''}); message('Промо очищено'); showContent(); } catch(error) { message(error.message,true); } };
+    document.getElementById('questionTemplateForm').onsubmit = async event => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget).entries()); try { await api('POST','/api/admin/question-update-template',data); message('Шаблон автоуведомлений сохранён'); } catch(error) { message(error.message,true); } };
     document.getElementById('announcementForm').onsubmit = async event => { event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget).entries()); try { await api('POST','/api/admin/announcements',data); message('Объявление опубликовано'); showContent(); } catch(error) { message(error.message,true); } };
 }
 

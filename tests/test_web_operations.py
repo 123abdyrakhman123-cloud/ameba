@@ -73,6 +73,29 @@ class WebOperationsTests(unittest.IsolatedAsyncioTestCase):
         response = await self.client.get("/api/promo", cookies=self.cookies("google"))
         self.assertEqual((await response.json())["text"], "Welcome to AMEBA")
 
+    async def test_question_update_template_is_admin_only_and_editable(self):
+        response = await self.client.get(
+            "/api/admin/question-update-template", cookies=self.cookies("admin")
+        )
+        self.assertEqual(response.status, 200)
+        self.assertIn("{total_count}", (await response.json())["body"])
+        response = await self.client.post(
+            "/api/admin/question-update-template",
+            json={"title": "Новое в {subject}", "body": "+{added_count}, всего {total_count}"},
+            cookies=self.cookies("admin"),
+        )
+        self.assertEqual(response.status, 200)
+        response = await self.client.get(
+            "/api/admin/question-update-template", cookies=self.cookies("admin")
+        )
+        self.assertEqual((await response.json())["title"], "Новое в {subject}")
+        response = await self.client.post(
+            "/api/admin/question-update-template",
+            json={"title": "Unauthorized", "body": "No"},
+            cookies=self.cookies("telegram"),
+        )
+        self.assertEqual(response.status, 403)
+
     async def test_google_support_is_private_and_foreign_origin_cannot_submit(self):
         response = await self.client.post(
             "/api/support/send", json={"message": "Google account help"}, cookies=self.cookies("google")

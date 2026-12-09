@@ -1,5 +1,9 @@
 import os
 import sqlite3
+from question_update_notifications import (
+    capture_question_bank_updates,
+    ensure_question_update_schema,
+)
 
 
 LEGACY_SCHEMA = """
@@ -278,6 +282,10 @@ def init_web_database(db_path: str) -> None:
             if name not in existing_columns:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
         conn.executescript(WEB_SCHEMA)
+        ensure_question_update_schema(conn)
+        updates = capture_question_bank_updates(conn)
+        if updates:
+            print(f"[QUESTION UPDATE] Созданы новости сайта: {len(updates)}")
         session_columns = {row[1] for row in conn.execute("PRAGMA table_info(web_sessions)")}
         if "display_name" not in session_columns:
             conn.execute("ALTER TABLE web_sessions ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")

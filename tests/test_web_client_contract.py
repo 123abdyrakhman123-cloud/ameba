@@ -34,6 +34,16 @@ class BrowserClientContractTests(unittest.TestCase):
         self.assertIn("['subjects', 'Предметы', 'subjects']", client)
         self.assertIn("api('GET', '/api/dashboard')", client)
 
+    def test_question_update_announcement_is_shown_on_site_home_with_line_breaks(self):
+        client = (ROOT / "web_static/app.js").read_text()
+        admin = (ROOT / "web_static/admin.js").read_text()
+        style = (ROOT / "web_static/style.css").read_text()
+        self.assertIn("api('GET', '/api/announcements')", client)
+        self.assertIn("class=\"announcement-body\"", client)
+        self.assertIn("white-space: pre-line", style)
+        self.assertIn("Появится на главной веб-приложения", admin)
+        self.assertNotIn("отправится в Telegram", admin)
+
     def test_search_renders_only_question_snippets_and_never_answers(self):
         client = (ROOT / "web_static/app.js").read_text()
         self.assertIn("/api/search?q=", client)

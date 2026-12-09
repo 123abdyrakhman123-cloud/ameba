@@ -361,6 +361,11 @@ body {
     font-size: 14px;
 }
 
+.announcement-body {
+    white-space: pre-line;
+    margin-top: 4px;
+}
+
 .info-box.warning {
     background: rgba(230, 126, 34, 0.1);
     border: 1px solid rgba(230, 126, 34, 0.3);

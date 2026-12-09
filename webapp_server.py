@@ -1082,6 +1082,25 @@ async def handle_web_admin_promo(request):
     return json_response({"success": True})
 
 
+async def handle_web_admin_question_update_template(request):
+    if request.method == "GET":
+        if not require_admin(request):
+            return error_response("Forbidden", 403)
+        title, body = web_operations.get_question_update_template(_REQUEST_DB_PATH.get())
+        return json_response({"title": title, "body": body})
+    _require_same_origin(request)
+    if not require_admin(request):
+        return error_response("Forbidden", 403)
+    try:
+        data = await request.json()
+        web_operations.set_question_update_template(
+            _REQUEST_DB_PATH.get(), data.get("title", ""), data.get("body", "")
+        )
+    except (ValueError, TypeError) as exc:
+        return error_response(str(exc))
+    return json_response({"success": True})
+
+
 async def handle_web_referral(request):
     identity = _web_identity_or_unauthorized()
     if not identity:
@@ -2136,6 +2155,7 @@ def create_web_app(settings):
     app.router.add_post("/api/admin/support/{id}/reply", handle_web_admin_support_reply)
     app.router.add_post("/api/admin/announcements", handle_web_admin_announcement)
     app.router.add_post("/api/admin/promo", handle_web_admin_promo)
+    app.router.add_route("*", "/api/admin/question-update-template", handle_web_admin_question_update_template)
     app.router.add_get("/api/admin/accounts", handle_web_admin_accounts)
     app.router.add_post("/api/admin/access", handle_web_admin_access)
     return app

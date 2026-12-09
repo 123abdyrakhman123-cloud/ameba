@@ -620,7 +620,7 @@ async function renderFaculties() {
     let html = `<div class="header"><h1>AMEBA</h1><p>Подготовка к экзаменам</p>${WEB_SESSION.is_demo ? '<span class="demo-marker">Демо</span>' : ''}</div>`;
     if (promo.text) html += `<div class="info-box info">${escapeHTML(promo.text)}</div>`;
     for (const item of announcements.announcements || []) {
-        html += `<section class="info-box info"><strong>${escapeHTML(item.title)}</strong><div>${escapeHTML(item.body)}</div></section>`;
+        html += `<section class="info-box info"><strong>${escapeHTML(item.title)}</strong><div class="announcement-body">${escapeHTML(item.body)}</div></section>`;
     }
     html += '<div class="btn-list">';
     for (const [key, fac] of Object.entries(cfg.faculties)) {

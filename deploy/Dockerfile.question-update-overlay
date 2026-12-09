@@ -1,0 +1,7 @@
+FROM registry.fly.io/ameba-web-prod:deployment-01M979Z1PXDACBN54FY8G53KSB
+
+WORKDIR /app
+
+COPY question_update_notifications.py /app/question_update_notifications.py
+COPY deploy/patch_question_update_overlay.py /tmp/patch_question_update_overlay.py
+RUN python /tmp/patch_question_update_overlay.py && rm /tmp/patch_question_update_overlay.py
