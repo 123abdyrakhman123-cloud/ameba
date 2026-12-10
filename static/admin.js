@@ -15,6 +15,7 @@ const SUBJECT_NAMES = {
 
 let allQuestions = [];
 let filteredQuestions = [];
+let adminDestinations = [];
 let searchTimer = null;
 const initData = (tg && tg.initData) ? tg.initData : "";
 let sessionToken = localStorage.getItem("admin_token") || "";
@@ -59,6 +60,7 @@ async function init() {
     if (data.is_admin) {
       showScreen("screen-list");
       await loadSubjects();
+      await loadDestinations();
       await loadQuestions();
     } else {
       // initData не прошёл — покажем пароль
@@ -88,6 +90,7 @@ document.getElementById("btn-password-login").addEventListener("click", async ()
       localStorage.setItem("admin_token", data.token);
       showScreen("screen-list");
       await loadSubjects();
+      await loadDestinations();
       await loadQuestions();
     } else {
       document.getElementById("password-error").textContent = "Неверный пароль";
@@ -110,6 +113,18 @@ async function loadSubjects() {
     opt.value = key;
     opt.textContent = name;
     sel.appendChild(opt);
+  }
+}
+
+async function loadDestinations() {
+  const resp = await fetch("/api/admin/question-destinations", {
+    headers: { Authorization: getAuth() }
+  });
+  if (!resp.ok) throw new Error("Не удалось загрузить список предметов");
+  const data = await resp.json();
+  adminDestinations = data.destinations || [];
+  for (const destination of adminDestinations) {
+    SUBJECT_NAMES[destination.subject_key] = destination.subject_name;
   }
 }
 
@@ -181,11 +196,64 @@ function openEdit(id) {
   document.getElementById("edit-opt4").value = q.option4 || "";
   document.getElementById("edit-opt5").value = q.option5 || "";
   document.getElementById("edit-explanation").value = q.explanation || "";
+  document.getElementById("move-panel").classList.add("hidden");
+  const destinationSelect = document.getElementById("move-destination");
+  destinationSelect.replaceChildren();
+  const groups = new Map();
+  for (const destination of adminDestinations) {
+    if (destination.subject_key === q.subject) continue;
+    let group = groups.get(destination.group_label);
+    if (!group) {
+      group = document.createElement("optgroup");
+      group.label = destination.group_label;
+      groups.set(destination.group_label, group);
+      destinationSelect.appendChild(group);
+    }
+    const option = document.createElement("option");
+    option.value = destination.subject_key;
+    option.textContent = destination.subject_name;
+    option.dataset.path = destination.path;
+    group.appendChild(option);
+  }
   document.querySelectorAll("input[name='correct']").forEach(r => r.checked = false);
   const cr = document.getElementById(`opt-r${q.correct_option}`);
   if (cr) cr.checked = true;
   showScreen("screen-edit");
   window.scrollTo(0, 0);
+}
+
+async function moveQuestion() {
+  const id = document.getElementById("edit-id").value;
+  const q = allQuestions.find(item => item.id === Number(id));
+  const select = document.getElementById("move-destination");
+  const destinationSubject = select.value;
+  const destinationPath = select.selectedOptions[0]?.dataset.path;
+  if (!q || !destinationSubject) {
+    showToast("Выберите предмет", "error");
+    return;
+  }
+  if (!confirm(`Перенести вопрос #${id} сюда?\n\n${destinationPath}\n\nID и история ответов сохранятся.`)) return;
+
+  const button = document.getElementById("btn-confirm-move");
+  button.disabled = true;
+  button.textContent = "Перенос...";
+  try {
+    const resp = await fetch(`/api/admin/question/${id}/move`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: getAuth() },
+      body: JSON.stringify({ destination_subject: destinationSubject })
+    });
+    const result = await resp.json();
+    if (!resp.ok) throw new Error(result.error || "Не удалось перенести вопрос");
+    q.subject = result.destination_subject;
+    showToast("Вопрос перенесён", "success");
+    setTimeout(() => { showScreen("screen-list"); applyFilter(); }, 700);
+  } catch (error) {
+    showToast(error.message || "Ошибка сети", "error");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Перенести вопрос";
+  }
 }
 
 async function saveQuestion() {
@@ -360,6 +428,10 @@ document.getElementById("filter-search").addEventListener("input", () => {
 document.getElementById("btn-back").addEventListener("click", () => { showScreen("screen-list"); applyFilter(); });
 document.getElementById("btn-save").addEventListener("click", saveQuestion);
 document.getElementById("btn-delete").addEventListener("click", deleteQuestion);
+document.getElementById("btn-open-move").addEventListener("click", () => {
+  document.getElementById("move-panel").classList.toggle("hidden");
+});
+document.getElementById("btn-confirm-move").addEventListener("click", moveQuestion);
 
 // ==================== START ====================
 init();

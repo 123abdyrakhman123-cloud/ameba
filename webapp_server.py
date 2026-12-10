@@ -840,6 +840,122 @@ async def handle_admin_questions(request):
     ]
     return json_response({"questions": questions})
 
+
+def _admin_subject_destinations():
+    from main import FACULTIES
+
+    destinations = []
+    known_subjects = set()
+    for faculty in FACULTIES.values():
+        faculty_name = faculty.get("name", "Факультет")
+        for course, subjects in faculty.get("subjects", {}).items():
+            for subject in subjects:
+                name = subject.get("name") or subject["key"]
+                destinations.append({
+                    "subject_key": subject["key"],
+                    "subject_name": name,
+                    "group_label": f"{faculty_name} → {course} курс",
+                    "path": f"{faculty_name} → {course} курс → {name}",
+                })
+                known_subjects.add(subject["key"])
+
+    try:
+        with _sqlite3.connect(DB_PATH) as conn:
+            existing_subjects = conn.execute(
+                "SELECT DISTINCT subject FROM questions WHERE subject IS NOT NULL"
+            ).fetchall()
+    except _sqlite3.Error:
+        existing_subjects = []
+
+    for (subject_key,) in existing_subjects:
+        if subject_key in known_subjects:
+            continue
+        subject_name = str(subject_key).replace("_", " ").capitalize()
+        destinations.append({
+            "subject_key": subject_key,
+            "subject_name": subject_name,
+            "group_label": "Другие предметы",
+            "path": f"Другие предметы → {subject_name}",
+        })
+    return destinations
+
+
+async def handle_admin_question_destinations(request):
+    if not _is_admin(request):
+        return error_response("Forbidden", 403)
+    return json_response({"destinations": _admin_subject_destinations()})
+
+
+async def handle_admin_question_move(request):
+    if not _is_admin(request):
+        return error_response("Forbidden", 403)
+    try:
+        question_id = int(request.match_info.get("id"))
+        data = await request.json()
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return error_response("Invalid request")
+
+    destination_subject = str(data.get("destination_subject") or "").strip().lower()
+    destination = next(
+        (item for item in _admin_subject_destinations()
+         if item["subject_key"].lower() == destination_subject),
+        None,
+    )
+    if destination is None:
+        return error_response("Invalid destination")
+
+    def _move():
+        conn = _sqlite3.connect(DB_PATH)
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            cursor = conn.cursor()
+            row = cursor.execute(
+                "SELECT subject, question FROM questions WHERE id=?", (question_id,)
+            ).fetchone()
+            if row is None:
+                conn.rollback()
+                return {"status": 404, "error": "Question not found"}
+
+            source_subject, question_text = row
+            if source_subject == destination_subject:
+                conn.rollback()
+                return {"status": 400, "error": "Question is already in this subject"}
+
+            candidates = cursor.execute(
+                "SELECT question FROM questions WHERE LOWER(subject)=?",
+                (destination_subject,),
+            ).fetchall()
+            normalize = lambda value: " ".join((value or "").split()).casefold()
+            if any(normalize(existing[0]) == normalize(question_text) for existing in candidates):
+                conn.rollback()
+                return {"status": 409, "error": "Duplicate question in destination"}
+
+            cursor.execute(
+                "UPDATE questions SET subject=? WHERE id=?",
+                (destination_subject, question_id),
+            )
+            cursor.execute(
+                "UPDATE question_history SET subject=? WHERE question_id=?",
+                (destination_subject, question_id),
+            )
+            conn.commit()
+            return {"status": 200, "source_subject": source_subject}
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    result = await asyncio.get_event_loop().run_in_executor(None, _move)
+    if result["status"] != 200:
+        return error_response(result["error"], result["status"])
+    return json_response({
+        "success": True,
+        "source_subject": result["source_subject"],
+        "destination_subject": destination_subject,
+        "destination_path": destination["path"],
+    })
+
 async def handle_admin_question_edit(request):
     if not _is_admin(request):
         return error_response("Forbidden", 403)
@@ -1148,6 +1264,8 @@ def create_app(bot):
     app.router.add_get("/api/admin/check", handle_admin_check)
     app.router.add_post("/api/admin/login", handle_admin_login)
     app.router.add_get("/api/admin/questions", handle_admin_questions)
+    app.router.add_get("/api/admin/question-destinations", handle_admin_question_destinations)
+    app.router.add_post("/api/admin/question/{id}/move", handle_admin_question_move)
     app.router.add_post("/api/admin/question/{id}", handle_admin_question_edit)
     app.router.add_post("/api/admin/question/{id}/delete", handle_admin_question_delete)
     app.router.add_get("/api/admin/stats", handle_admin_stats)

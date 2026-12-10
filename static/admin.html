@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Амеба — Админ панель</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/admin.css?v=3">
+  <link rel="stylesheet" href="/static/admin.css?v=4">
 </head>
 <body>
   <div id="app">
@@ -115,6 +115,12 @@
         <div class="edit-actions">
           <button class="btn-save" id="btn-save">💾 Сохранить</button>
           <button class="btn-delete" id="btn-delete">🗑 Удалить вопрос</button>
+          <button class="btn-move" id="btn-open-move" type="button">↪ Перенести в другой предмет</button>
+        </div>
+        <div id="move-panel" class="move-panel hidden">
+          <label class="field-label" for="move-destination">Куда перенести вопрос</label>
+          <select id="move-destination"></select>
+          <button class="btn-move-confirm" id="btn-confirm-move" type="button">Перенести вопрос</button>
         </div>
       </div>
     </div>
@@ -123,6 +129,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/static/admin.js?v=5"></script>
+  <script src="/static/admin.js?v=6"></script>
 </body>
 </html>
