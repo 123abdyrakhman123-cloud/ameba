@@ -1,0 +1,10 @@
+FROM registry.fly.io/ameba-web-prod@sha256:7c6c213907fbb4cba161204748438e7cff335084bed26d678a7be4da7e0782ac
+
+COPY deploy/patch_admin_question_transfer_overlay.py /tmp/patch_admin_question_transfer_overlay.py
+
+RUN python /tmp/patch_admin_question_transfer_overlay.py \
+      /app/webapp_server.py \
+      /app/web_static/admin.js \
+      /app/web_static/admin.css \
+      /app/web_static/admin.html \
+    && python -m py_compile /app/webapp_server.py
